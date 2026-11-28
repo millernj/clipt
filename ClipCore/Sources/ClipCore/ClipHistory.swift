@@ -75,7 +75,7 @@ public actor ClipHistory {
             notify()
             return .movedToTop(existing)
         }
-        let text = representations[.string].flatMap { String(data: $0, encoding: .utf8) } ?? ""
+        let text = TextExtraction.text(from: representations)
         let id = try store.insert(NewClip(
             kind: Self.kind(of: representations),
             contentHash: hash,
