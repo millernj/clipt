@@ -18,6 +18,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var history: ClipHistory?
     private var poller: ClipboardPoller?
     private var statusMenu: StatusMenuController?
+    private var panel: PanelController?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         do {
@@ -27,7 +28,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             poller.start()
             self.history = history
             self.poller = poller
-            statusMenu = StatusMenuController(history: history)
+            let panel = PanelController(history: history)
+            self.panel = panel
+            statusMenu = StatusMenuController(history: history, openHistory: { panel.show() })
         } catch {
             Log.app.fault("Could not open history: \(error.localizedDescription, privacy: .public)")
             let alert = NSAlert(error: error)

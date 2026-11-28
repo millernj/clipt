@@ -1,5 +1,6 @@
 import AppKit
 import ClipCore
+import KeyboardShortcuts
 
 /// The menu bar icon and its menu: recent items, pause, clear and quit.
 ///
@@ -8,17 +9,18 @@ import ClipCore
 @MainActor
 final class StatusMenuController: NSObject, NSMenuDelegate {
     static let recentCount = 10
-    private static let previewLength = 60
 
     private let history: ClipHistory
+    private let openHistory: () -> Void
     private let statusItem: NSStatusItem
     private let menu = NSMenu()
     private var recent: [ClipItem] = []
     private var isPaused = false
     private var observation: Task<Void, Never>?
 
-    init(history: ClipHistory) {
+    init(history: ClipHistory, openHistory: @escaping () -> Void) {
         self.history = history
+        self.openHistory = openHistory
         statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
         super.init()
         menu.delegate = self
@@ -58,6 +60,12 @@ final class StatusMenuController: NSObject, NSMenuDelegate {
     func menuNeedsUpdate(_ menu: NSMenu) {
         menu.removeAllItems()
 
+        let open = NSMenuItem(title: "Open History", action: #selector(openHistoryPanel), keyEquivalent: "")
+        open.target = self
+        open.setShortcut(for: .togglePanel)  // shows the current hotkey
+        menu.addItem(open)
+        menu.addItem(.separator())
+
         if isPaused {
             let note = NSMenuItem(title: "Capture paused", action: nil, keyEquivalent: "")
             note.isEnabled = false
@@ -93,13 +101,14 @@ final class StatusMenuController: NSObject, NSMenuDelegate {
 
     private func menuItem(for item: ClipItem, index: Int) -> NSMenuItem {
         let menuItem = NSMenuItem(
-            title: Self.title(for: item),
+            title: ClipItemDisplay.title(for: item),
             action: #selector(copyItem(_:)),
             keyEquivalent: index < 9 ? String(index + 1) : "")
         menuItem.target = self
         menuItem.tag = Int(item.id)
-        menuItem.attributedTitle = Self.attributedTitle(menuItem.title, symbol: Self.symbol(for: item))
-        menuItem.toolTip = Self.tooltip(for: item)
+        menuItem.attributedTitle = Self.attributedTitle(menuItem.title, symbol: ClipItemDisplay.symbol(for: item))
+        menuItem.toolTip = [ClipItemDisplay.sourceAppName(for: item), ClipItemDisplay.relativeTime(for: item)]
+            .compactMap { $0 }.joined(separator: " · ")
         return menuItem
     }
 
@@ -115,6 +124,10 @@ final class StatusMenuController: NSObject, NSMenuDelegate {
                 Log.app.error("Could not copy item \(id): \(error.localizedDescription, privacy: .public)")
             }
         }
+    }
+
+    @objc private func openHistoryPanel() {
+        openHistory()
     }
 
     @objc private func togglePause() {
@@ -144,22 +157,6 @@ final class StatusMenuController: NSObject, NSMenuDelegate {
 
     // MARK: Formatting
 
-    static func title(for item: ClipItem) -> String {
-        let oneLine = item.preview
-            .split(whereSeparator: \.isNewline)
-            .map { $0.trimmingCharacters(in: .whitespaces) }
-            .filter { !$0.isEmpty }
-            .joined(separator: " ⏎ ")
-        if oneLine.isEmpty {
-            switch item.kind {
-            case .image: return "Image"
-            case .file: return "File"
-            case .text, .richText: return "(blank)"
-            }
-        }
-        return oneLine.count > previewLength ? String(oneLine.prefix(previewLength - 1)) + "…" : oneLine
-    }
-
     /// The title with its kind symbol drawn inline. Recent macOS versions decide
     /// for themselves whether to show `NSMenuItem.image`; inline text always renders.
     static func attributedTitle(_ title: String, symbol: String) -> NSAttributedString {
@@ -187,31 +184,5 @@ final class StatusMenuController: NSObject, NSMenuDelegate {
         result.append(NSAttributedString(string: title))
         result.addAttribute(.font, value: font, range: NSRange(location: 0, length: result.length))
         return result
-    }
-
-    static func symbol(for item: ClipItem) -> String {
-        if item.isPinned { return "pin.fill" }
-        switch item.kind {
-        case .text: return "text.alignleft"
-        case .richText: return "textformat"
-        case .image: return "photo"
-        case .file: return "doc"
-        }
-    }
-
-    private static let relativeFormatter: RelativeDateTimeFormatter = {
-        let formatter = RelativeDateTimeFormatter()
-        formatter.unitsStyle = .short
-        return formatter
-    }()
-
-    static func tooltip(for item: ClipItem) -> String {
-        var parts: [String] = []
-        if let source = item.sourceBundleID,
-           let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: source) {
-            parts.append(FileManager.default.displayName(atPath: url.path).replacingOccurrences(of: ".app", with: ""))
-        }
-        parts.append(relativeFormatter.localizedString(for: item.lastUsedAt, relativeTo: Date()))
-        return parts.joined(separator: " · ")
     }
 }
