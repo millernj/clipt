@@ -6,6 +6,8 @@ struct HistoryView: View {
     @Bindable var model: PanelModel
     /// Called when a row is clicked.
     var onChoose: (ClipItem) -> Void
+    /// Called from the copy-only hint to ask for Accessibility permission.
+    var onEnablePaste: () -> Void
 
     @FocusState private var searchFocused: Bool
 
@@ -70,11 +72,16 @@ struct HistoryView: View {
 
     private var footer: some View {
         HStack(spacing: 14) {
-            hint("↩", "Copy")
+            hint("↩", model.canPaste ? "Paste" : "Copy")
             hint("⌥↩", "Plain text")
             hint("⌘P", "Pin")
             hint("⌘⌫", "Delete")
             Spacer()
+            if !model.canPaste {
+                Button("Enable auto-paste…", action: onEnablePaste)
+                    .buttonStyle(.link)
+                    .help("Grant Accessibility permission so clipt can paste into the app you're using.")
+            }
             hint("esc", "Close")
         }
         .font(.caption)

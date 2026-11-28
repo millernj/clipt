@@ -19,6 +19,8 @@ final class PanelModel {
     private(set) var preview: Preview?
     /// Bumped once the panel is key, so the view can focus the search field.
     private(set) var focusRequest = 0
+    /// Whether choosing an item pastes it (Accessibility granted) or only copies.
+    var canPaste = false
 
     @ObservationIgnored private let history: ClipHistory
     @ObservationIgnored private var loadTask: Task<Void, Never>?

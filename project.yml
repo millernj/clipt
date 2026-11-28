@@ -44,11 +44,11 @@ targets:
         # Unsandboxed so global hotkeys and synthetic ⌘V work (see spec #1).
         ENABLE_APP_SANDBOX: NO
         ENABLE_HARDENED_RUNTIME: YES
-        # Local builds are signed to run locally for now. Step 6 needs a stable
-        # development identity so Accessibility trust survives rebuilds.
+        # A stable development identity, so the Accessibility permission (which
+        # macOS ties to the code signature) survives rebuilds.
         CODE_SIGN_STYLE: Manual
-        CODE_SIGN_IDENTITY: "-"
-        DEVELOPMENT_TEAM: ""
+        CODE_SIGN_IDENTITY: Apple Development
+        DEVELOPMENT_TEAM: M579Y94MR6
         COMBINE_HIDPI_IMAGES: YES
     scheme:
       testTargets: []

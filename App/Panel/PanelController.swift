@@ -38,9 +38,13 @@ final class PanelController: NSObject, NSWindowDelegate {
     private func makePanel() -> HistoryPanel {
         let panel = HistoryPanel(contentRect: NSRect(origin: .zero, size: Self.size))
         panel.delegate = self
-        let view = HistoryView(model: model) { [weak self] item in
-            self?.choose(item, plainText: false)
-        }
+        let view = HistoryView(
+            model: model,
+            onChoose: { [weak self] item in self?.choose(item, plainText: false) },
+            onEnablePaste: { [weak self] in
+                self?.close()
+                Paster.requestAccess()
+            })
         panel.contentView = Self.glassContainer(around: NSHostingView(rootView: view))
         return panel
     }
@@ -92,6 +96,7 @@ final class PanelController: NSObject, NSWindowDelegate {
     }
 
     func show() {
+        model.canPaste = Paster.isTrusted
         model.panelWillOpen()
         if let userFrame, NSScreen.screens.contains(where: { $0.visibleFrame.intersects(userFrame) }) {
             panel.setFrame(userFrame, display: false)
@@ -200,16 +205,21 @@ final class PanelController: NSObject, NSWindowDelegate {
 
     // MARK: Actions
 
-    /// Puts the item on the clipboard and closes the panel. Step 6 adds the
-    /// synthetic ⌘V that pastes it into the previous app.
+    /// Puts the item on the clipboard, closes the panel, and pastes it into the
+    /// app that was frontmost (still frontmost, since the panel never activates
+    /// clipt). Without Accessibility permission it stops after copying.
     private func choose(_ item: ClipItem, plainText: Bool) {
         close()
         Task {
             do {
                 let payload = try await history.pasteboardPayload(for: item.id, plainText: plainText)
                 PasteboardWriter.write(payload)
+                guard Paster.isTrusted else { return }
+                // Let the previous app become key again before it receives ⌘V.
+                try? await Task.sleep(for: .milliseconds(60))
+                Paster.pasteIntoFrontmostApp()
             } catch {
-                Log.app.error("Could not copy item \(item.id): \(error.localizedDescription, privacy: .public)")
+                Log.app.error("Could not paste item \(item.id): \(error.localizedDescription, privacy: .public)")
             }
         }
     }
