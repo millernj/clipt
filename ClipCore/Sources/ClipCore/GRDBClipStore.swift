@@ -151,6 +151,12 @@ public final class GRDBClipStore: ClipStore {
         }
     }
 
+    public func text(for id: ClipItem.ID) throws -> String? {
+        try db.read { db in
+            try String.fetchOne(db, sql: "SELECT searchText FROM item WHERE id = ?", arguments: [id])
+        }
+    }
+
     public func representations(for id: ClipItem.ID) throws -> [PasteboardType: Data]? {
         let rows: [Row]? = try db.read { db in
             guard try Bool.fetchOne(db, sql: "SELECT EXISTS(SELECT 1 FROM item WHERE id = ?)", arguments: [id]) == true

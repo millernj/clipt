@@ -63,6 +63,22 @@ public struct ClipItem: Sendable, Equatable, Identifiable {
     public let byteSize: Int
 }
 
+/// An item's full stored content, for previews.
+public struct ClipContent: Sendable, Equatable {
+    /// The stored type→data map (no marker types).
+    public let representations: [PasteboardType: Data]
+    /// The item's full text: the plain string, or text extracted from RTF/HTML.
+    public let text: String
+    /// Structured rich text from the copy's HTML, or nil when there is none.
+    public let formatted: FormattedText?
+
+    public init(representations: [PasteboardType: Data], text: String, formatted: FormattedText? = nil) {
+        self.representations = representations
+        self.text = text
+        self.formatted = formatted
+    }
+}
+
 public enum SkipReason: Sendable, Equatable {
     case paused, concealed, transient, ignoredApp, overSizeCap, empty
 }

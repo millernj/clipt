@@ -12,12 +12,17 @@ final class PanelModel {
         didSet { if query != oldValue { reload(resetSelection: true) } }
     }
     private(set) var items: [ClipItem] = []
-    var selectedID: ClipItem.ID?
+    var selectedID: ClipItem.ID? {
+        didSet { if selectedID != oldValue { loadPreview() } }
+    }
+    /// The preview for `selectedID`, or nil while it loads.
+    private(set) var preview: Preview?
     /// Bumped once the panel is key, so the view can focus the search field.
     private(set) var focusRequest = 0
 
     @ObservationIgnored private let history: ClipHistory
     @ObservationIgnored private var loadTask: Task<Void, Never>?
+    @ObservationIgnored private var previewTask: Task<Void, Never>?
 
     init(history: ClipHistory) {
         self.history = history
@@ -50,6 +55,23 @@ final class PanelModel {
                 }
             } catch {
                 Log.app.error("Search failed: \(error.localizedDescription, privacy: .public)")
+            }
+        }
+    }
+
+    private func loadPreview() {
+        previewTask?.cancel()
+        preview = nil
+        guard let item = selectedItem else { return }
+        previewTask = Task { [history] in
+            do {
+                let content = try await history.content(of: item.id)
+                let preview = await Preview.make(for: item, content: content)
+                guard !Task.isCancelled else { return }
+                self.preview = preview
+            } catch {
+                guard !Task.isCancelled else { return }
+                self.preview = .unavailable
             }
         }
     }

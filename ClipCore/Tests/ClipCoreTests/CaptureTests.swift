@@ -117,4 +117,15 @@ import ClipCore
         let preview = try await f.history.recent().first?.preview
         #expect(preview == "en dash \u{2013} and smile \u{263A}")
     }
+
+    @Test func fileCopyWithoutTextUsesFileNameForPreviewAndSearch() async throws {
+        let f = try Fixture()
+
+        let id = try #require(try await f.history.ingest(PasteboardSnapshot(
+            representations: [.fileURL: Data("file:///Users/me/Documents/Quarterly%20Report.pdf".utf8)],
+            sourceBundleID: "com.apple.finder")).capturedID)
+
+        #expect(try await f.history.recent().first?.preview == "Quarterly Report.pdf")
+        #expect(try await f.history.search("quarterly").map(\.id) == [id])
+    }
 }

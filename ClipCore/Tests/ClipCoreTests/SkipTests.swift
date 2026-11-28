@@ -70,4 +70,14 @@ import ClipCore
 
         guard case .captured = result else { Issue.record("expected capture, got \(result)"); return }
     }
+
+    @Test(arguments: ["", "   ", "\n\t "])
+    func skipsBlankTextCopies(_ text: String) async throws {
+        let f = try Fixture()
+
+        let result = try await f.history.ingest(.text(text))
+
+        #expect(result == .skipped(.empty))
+        #expect(try await f.history.recent().isEmpty)
+    }
 }

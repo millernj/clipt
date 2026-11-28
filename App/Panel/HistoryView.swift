@@ -13,16 +13,16 @@ struct HistoryView: View {
         VStack(spacing: 0) {
             searchField
             Divider()
-            results
+            HStack(spacing: 0) {
+                results
+                    .frame(width: 380)
+                Divider()
+                PreviewView(item: model.selectedItem, preview: model.preview)
+            }
             Divider()
             footer
         }
-        .background(.regularMaterial)
-        .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
-        .overlay {
-            RoundedRectangle(cornerRadius: 14, style: .continuous)
-                .strokeBorder(.separator, lineWidth: 0.5)
-        }
+        .clipShape(RoundedRectangle(cornerRadius: PanelController.cornerRadius, style: .continuous))
         // Runs on first appearance and on every request, whichever order
         // SwiftUI's first render and the panel becoming key happen in.
         .task(id: model.focusRequest) { searchFocused = true }

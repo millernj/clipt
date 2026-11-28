@@ -9,6 +9,10 @@ enum TextExtraction {
         }
         if let rtf = representations[.rtf], let string = fromRTF(rtf) { return string }
         if let html = representations[.html], let string = fromHTML(html) { return string }
+        if let fileURL = representations[.fileURL], let string = String(data: fileURL, encoding: .utf8),
+           let url = URL(string: string), url.isFileURL {
+            return url.lastPathComponent
+        }
         return ""
     }
 
@@ -38,7 +42,7 @@ enum TextExtraction {
         "amp": "&", "lt": "<", "gt": ">", "quot": "\"", "apos": "'", "nbsp": "\u{A0}",
     ]
 
-    private static func decodeEntities(_ s: String) -> String {
+    static func decodeEntities(_ s: String) -> String {
         let regex = /&(#[0-9]+|#[xX][0-9a-fA-F]+|[a-zA-Z]+);/
         return s.replacing(regex) { match in
             let name = String(match.1)

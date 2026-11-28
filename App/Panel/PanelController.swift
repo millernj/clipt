@@ -10,7 +10,11 @@ extension KeyboardShortcuts.Name {
 /// Shows and hides the history panel and handles its keyboard commands.
 @MainActor
 final class PanelController: NSObject, NSWindowDelegate {
-    static let size = NSSize(width: 640, height: 420)
+    static let size = NSSize(width: 880, height: 480)
+
+    /// Where the user last moved or resized the panel. Kept in memory only, so
+    /// each launch starts centered at the default size.
+    private var userFrame: NSRect?
 
     private let history: ClipHistory
     private let model: PanelModel
@@ -37,8 +41,39 @@ final class PanelController: NSObject, NSWindowDelegate {
         let view = HistoryView(model: model) { [weak self] item in
             self?.choose(item, plainText: false)
         }
-        panel.contentView = NSHostingView(rootView: view)
+        panel.contentView = Self.glassContainer(around: NSHostingView(rootView: view))
         return panel
+    }
+
+    static let cornerRadius: CGFloat = 16
+
+    /// The panel's background: Liquid Glass on macOS 26 and later (which follows
+    /// the Clear/Tinted appearance setting and Reduce Transparency), a HUD-style
+    /// material on macOS 15. Either way it defines the panel's rounded shape.
+    private static func glassContainer(around content: NSView) -> NSView {
+        if #available(macOS 26, *) {
+            let glass = NSGlassEffectView()
+            glass.cornerRadius = cornerRadius
+            glass.contentView = content
+            return glass
+        }
+        let material = NSVisualEffectView()
+        material.material = .popover
+        material.blendingMode = .behindWindow
+        material.state = .active
+        material.wantsLayer = true
+        material.layer?.cornerRadius = cornerRadius
+        material.layer?.cornerCurve = .continuous
+        material.layer?.masksToBounds = true
+        content.translatesAutoresizingMaskIntoConstraints = false
+        material.addSubview(content)
+        NSLayoutConstraint.activate([
+            content.leadingAnchor.constraint(equalTo: material.leadingAnchor),
+            content.trailingAnchor.constraint(equalTo: material.trailingAnchor),
+            content.topAnchor.constraint(equalTo: material.topAnchor),
+            content.bottomAnchor.constraint(equalTo: material.bottomAnchor),
+        ])
+        return material
     }
 
     private func observeHistory() {
@@ -58,7 +93,12 @@ final class PanelController: NSObject, NSWindowDelegate {
 
     func show() {
         model.panelWillOpen()
-        center(on: Self.activeScreen())
+        if let userFrame, NSScreen.screens.contains(where: { $0.visibleFrame.intersects(userFrame) }) {
+            panel.setFrame(userFrame, display: false)
+        } else {
+            panel.setContentSize(Self.size)
+            center(on: Self.activeScreen())
+        }
         panel.makeKeyAndOrderFront(nil)
         installKeyMonitor()
         model.requestSearchFocus()
@@ -82,6 +122,15 @@ final class PanelController: NSObject, NSWindowDelegate {
             x: visible.midX - size.width / 2,
             y: visible.midY - size.height / 2 + visible.height / 10)
         panel.setFrameOrigin(origin)
+    }
+
+    func windowDidMove(_ notification: Notification) { rememberFrame() }
+    func windowDidResize(_ notification: Notification) { rememberFrame() }
+
+    /// Only frames the user chose: moves and resizes while the panel is on screen.
+    private func rememberFrame() {
+        guard panel.isVisible, panel.inLiveResize || NSEvent.pressedMouseButtons != 0 else { return }
+        userFrame = panel.frame
     }
 
     func windowDidResignKey(_ notification: Notification) {

@@ -69,6 +69,11 @@ public actor ClipHistory {
             representations[.png] = ImageConversion.png(from: tiff)
         }
         guard !representations.isEmpty else { return .skipped(.empty) }
+        // A text-only copy of nothing but whitespace isn't worth keeping.
+        if representations.count == 1, let data = representations[.string],
+           String(decoding: data, as: UTF8.self).allSatisfy(\.isWhitespace) {
+            return .skipped(.empty)
+        }
         let hash = Self.hash(representations)
         if let existing = try store.itemID(withHash: hash) {
             try store.touch(existing, at: now())
@@ -132,6 +137,18 @@ public actor ClipHistory {
         }
         try store.delete(doomed.map(\.id))
         notify()
+    }
+
+    /// The item's full content for previewing. Unlike `pasteboardPayload`, this
+    /// doesn't count as using the item, so history order is unchanged.
+    public func content(of id: ClipItem.ID) throws -> ClipContent {
+        guard let representations = try store.representations(for: id),
+              let text = try store.text(for: id)
+        else { throw ClipError.notFound(id) }
+        return ClipContent(
+            representations: representations,
+            text: text,
+            formatted: representations[.html].flatMap(FormattedText.init(html:)))
     }
 
     /// The type→data map to write back to the pasteboard. Always includes the

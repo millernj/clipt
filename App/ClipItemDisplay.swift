@@ -55,6 +55,8 @@ enum ClipItemDisplay {
     }()
 
     static func relativeTime(for item: ClipItem, now: Date = Date()) -> String {
-        relativeFormatter.localizedString(for: item.lastUsedAt, relativeTo: now)
+        // Stored times can round a hair into the future ("in 0 sec.").
+        if now.timeIntervalSince(item.lastUsedAt) < 5 { return "just now" }
+        return relativeFormatter.localizedString(for: item.lastUsedAt, relativeTo: now)
     }
 }

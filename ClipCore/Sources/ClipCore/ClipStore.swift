@@ -26,6 +26,8 @@ public protocol ClipStore: Sendable {
     /// Removes items and any files holding their data.
     func delete(_ ids: [ClipItem.ID]) throws
     func setPinned(_ id: ClipItem.ID, _ pinned: Bool) throws
+    /// The full searchable text stored for an item, or `nil` if it doesn't exist.
+    func text(for id: ClipItem.ID) throws -> String?
     /// The stored type→data map for an item, or `nil` if it doesn't exist.
     func representations(for id: ClipItem.ID) throws -> [PasteboardType: Data]?
 }
