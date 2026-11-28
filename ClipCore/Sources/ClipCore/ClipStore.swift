@@ -1,0 +1,31 @@
+import Foundation
+import GRDB
+
+/// A new item for the store to persist.
+public struct NewClip: Sendable {
+    public var kind: ClipKind
+    public var contentHash: String
+    public var preview: String
+    public var searchText: String
+    public var sourceBundleID: String?
+    public var createdAt: Date
+    public var representations: [PasteboardType: Data]
+}
+
+/// Persistence for clipboard history. `ClipHistory` owns all policy; a store only
+/// saves, finds and removes. v1 ships `GRDBClipStore`; v2 can swap in SQLCipher.
+public protocol ClipStore: Sendable {
+    func insert(_ clip: NewClip) throws -> ClipItem.ID
+    /// Pinned first, then most recently used first.
+    func recent(limit: Int) throws -> [ClipItem]
+    /// Full-text matches, ordered like `recent`.
+    func search(_ pattern: FTS5Pattern, limit: Int) throws -> [ClipItem]
+    func itemID(withHash hash: String) throws -> ClipItem.ID?
+    /// Marks an item as just used, moving it to the top of history.
+    func touch(_ id: ClipItem.ID, at date: Date) throws
+    /// Removes items and any files holding their data.
+    func delete(_ ids: [ClipItem.ID]) throws
+    func setPinned(_ id: ClipItem.ID, _ pinned: Bool) throws
+    /// The stored type→data map for an item, or `nil` if it doesn't exist.
+    func representations(for id: ClipItem.ID) throws -> [PasteboardType: Data]?
+}
