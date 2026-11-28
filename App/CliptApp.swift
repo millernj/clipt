@@ -17,7 +17,7 @@ struct CliptApp: App {
 final class AppDelegate: NSObject, NSApplicationDelegate {
     private var history: ClipHistory?
     private var poller: ClipboardPoller?
-    private var statusItem: NSStatusItem?
+    private var statusMenu: StatusMenuController?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         do {
@@ -27,6 +27,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             poller.start()
             self.history = history
             self.poller = poller
+            statusMenu = StatusMenuController(history: history)
         } catch {
             Log.app.fault("Could not open history: \(error.localizedDescription, privacy: .public)")
             let alert = NSAlert(error: error)
@@ -35,7 +36,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             NSApp.terminate(nil)
             return
         }
-        installStatusItem()
     }
 
     /// `~/Library/Application Support/clipt/`
@@ -43,16 +43,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         try FileManager.default
             .url(for: .applicationSupportDirectory, in: .userDomainMask, appropriateFor: nil, create: true)
             .appendingPathComponent("clipt", isDirectory: true)
-    }
-
-    /// A placeholder menu so the app can be quit; build step 3 fills it in.
-    private func installStatusItem() {
-        let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
-        item.button?.image = NSImage(systemSymbolName: "list.clipboard", accessibilityDescription: "clipt")
-        let menu = NSMenu()
-        menu.addItem(withTitle: "Quit clipt", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
-        item.menu = menu
-        statusItem = item
     }
 }
 
