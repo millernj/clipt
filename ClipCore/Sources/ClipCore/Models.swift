@@ -21,6 +21,11 @@ public struct PasteboardType: RawRepresentable, Hashable, Sendable, Comparable {
     public static let concealed = PasteboardType("org.nspasteboard.ConcealedType")
     public static let transient = PasteboardType("org.nspasteboard.TransientType")
     public static let cliptSelf = PasteboardType("dev.noahmiller.clipt.self")
+
+    /// The content types clipt stores; everything else on the pasteboard is dropped.
+    public static let captured: Set<PasteboardType> = [.string, .rtf, .html, .png, .tiff, .fileURL]
+    /// Marker types that change how a copy is handled but are never stored.
+    public static let markers: Set<PasteboardType> = [.concealed, .transient, .cliptSelf]
 }
 
 /// What was on the pasteboard at one moment, as plain values. The app builds this

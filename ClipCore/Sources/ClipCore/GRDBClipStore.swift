@@ -1,5 +1,5 @@
 import Foundation
-import GRDB
+internal import GRDB
 
 /// SQLite storage through GRDB, laid out as:
 ///
@@ -99,8 +99,9 @@ public final class GRDBClipStore: ClipStore {
         }
     }
 
-    public func search(_ pattern: FTS5Pattern, limit: Int) throws -> [ClipItem] {
-        try db.read { db in
+    public func search(_ query: String, limit: Int) throws -> [ClipItem] {
+        guard let pattern = FTS5Pattern(matchingAllPrefixesIn: query) else { return [] }
+        return try db.read { db in
             try Row.fetchAll(
                 db,
                 sql: """

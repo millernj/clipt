@@ -1,6 +1,5 @@
 import CryptoKit
 import Foundation
-import GRDB
 
 /// The single entry point the app talks to: capture policy, dedup, search,
 /// pinning, retention and paste-back payloads.
@@ -60,7 +59,7 @@ public actor ClipHistory {
             return .movedToTop(id)
         }
         if let reason = skipReason(for: snapshot) { return .skipped(reason) }
-        var representations = snapshot.representations.filter { Self.whitelist.contains($0.key) }
+        var representations = snapshot.representations.filter { PasteboardType.captured.contains($0.key) }
         guard !representations.isEmpty else { return .skipped(.empty) }
         guard representations.values.reduce(0, { $0 + $1.count }) <= settings.sizeCap else {
             return .skipped(.overSizeCap)
@@ -97,10 +96,8 @@ public actor ClipHistory {
     /// Items whose text contains a word starting with every word of `query`,
     /// pinned first, then most recently used. A blank query returns `recent`.
     public func search(_ query: String, limit: Int = 1_000) throws -> [ClipItem] {
-        guard let pattern = FTS5Pattern(matchingAllPrefixesIn: query) else {
-            return try recent(limit: limit)
-        }
-        return try store.search(pattern, limit: limit)
+        guard !query.allSatisfy(\.isWhitespace) else { return try recent(limit: limit) }
+        return try store.search(query, limit: limit)
     }
 
     /// Pinned items stay at the top and are never pruned or cleared.
@@ -162,9 +159,6 @@ public actor ClipHistory {
         }
         return nil
     }
-
-    /// The only pasteboard types clipt stores; everything else is dropped.
-    static let whitelist: Set<PasteboardType> = [.string, .rtf, .html, .png, .tiff, .fileURL]
 
     private static func kind(of representations: [PasteboardType: Data]) -> ClipKind {
         if representations[.fileURL] != nil { return .file }

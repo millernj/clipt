@@ -1,5 +1,4 @@
 import Foundation
-import GRDB
 
 /// A new item for the store to persist.
 public struct NewClip: Sendable {
@@ -18,8 +17,9 @@ public protocol ClipStore: Sendable {
     func insert(_ clip: NewClip) throws -> ClipItem.ID
     /// Pinned first, then most recently used first.
     func recent(limit: Int) throws -> [ClipItem]
-    /// Full-text matches, ordered like `recent`.
-    func search(_ pattern: FTS5Pattern, limit: Int) throws -> [ClipItem]
+    /// Items whose text has a word starting with every word in `query`, ordered
+    /// like `recent`. A query with no searchable words matches nothing.
+    func search(_ query: String, limit: Int) throws -> [ClipItem]
     func itemID(withHash hash: String) throws -> ClipItem.ID?
     /// Marks an item as just used, moving it to the top of history.
     func touch(_ id: ClipItem.ID, at date: Date) throws
