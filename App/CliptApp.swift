@@ -8,7 +8,7 @@ struct CliptApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
 
     var body: some Scene {
-        // The settings window arrives in build step 7.
+        // A scene is required; the real settings window is SettingsWindowController.
         Settings { EmptyView() }
     }
 }
@@ -19,18 +19,37 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var poller: ClipboardPoller?
     private var statusMenu: StatusMenuController?
     private var panel: PanelController?
+    private var settings: SettingsStore?
+    private var settingsWindow: SettingsWindowController?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         do {
             let store = try GRDBClipStore(directory: Self.supportDirectory())
-            let history = ClipHistory(store: store)
+            // Saved settings apply from the first copy, and limits changed
+            // while clipt wasn't running (or items that aged out) apply now.
+            let saved = SettingsStore.load()
+            let history = ClipHistory(store: store, settings: saved)
+            Task {
+                do {
+                    try await history.prune()
+                } catch {
+                    Log.app.error("Could not prune history: \(error.localizedDescription, privacy: .public)")
+                }
+            }
             let poller = ClipboardPoller(history: history)
             poller.start()
             self.history = history
             self.poller = poller
-            let panel = PanelController(history: history)
+            let settings = SettingsStore(settings: saved, history: history)
+            let settingsWindow = SettingsWindowController(store: settings, history: history)
+            self.settings = settings
+            self.settingsWindow = settingsWindow
+            let panel = PanelController(history: history, openSettings: { settingsWindow.show() })
             self.panel = panel
-            statusMenu = StatusMenuController(history: history, openHistory: { panel.show() })
+            statusMenu = StatusMenuController(
+                history: history,
+                openHistory: { panel.show() },
+                openSettings: { settingsWindow.show() })
         } catch {
             Log.app.fault("Could not open history: \(error.localizedDescription, privacy: .public)")
             let alert = NSAlert(error: error)

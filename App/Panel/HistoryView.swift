@@ -83,6 +83,10 @@ struct HistoryView: View {
                     .help("Grant Accessibility permission so clipt can paste into the app you're using.")
             }
             hint("esc", "Close")
+            if let hotkey = model.hotkey {
+                hint(hotkey, "Open/close")
+                    .help("Change this shortcut in Settings (⌘,).")
+            }
         }
         .font(.caption)
         .foregroundStyle(.secondary)
