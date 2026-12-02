@@ -21,6 +21,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var panel: PanelController?
     private var settings: SettingsStore?
     private var settingsWindow: SettingsWindowController?
+    private var welcomeWindow: WelcomeWindowController?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         do {
@@ -41,7 +42,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             self.history = history
             self.poller = poller
             let settings = SettingsStore(settings: saved, history: history)
-            let settingsWindow = SettingsWindowController(store: settings, history: history)
+            // One login item state, so Settings and the welcome window stay in sync.
+            let launchAtLogin = LaunchAtLogin()
+            let settingsWindow = SettingsWindowController(
+                store: settings, history: history, launchAtLogin: launchAtLogin)
             self.settings = settings
             self.settingsWindow = settingsWindow
             let panel = PanelController(history: history, openSettings: { settingsWindow.show() })
@@ -50,6 +54,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 history: history,
                 openHistory: { panel.show() },
                 openSettings: { settingsWindow.show() })
+            let welcomeWindow = WelcomeWindowController(launchAtLogin: launchAtLogin)
+            self.welcomeWindow = welcomeWindow
+            welcomeWindow.showIfFirstLaunch()
         } catch {
             Log.app.fault("Could not open history: \(error.localizedDescription, privacy: .public)")
             let alert = NSAlert(error: error)

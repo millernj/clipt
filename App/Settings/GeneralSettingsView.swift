@@ -25,7 +25,7 @@ struct GeneralSettingsView: View {
                 LabeledContent("Open history:") {
                     KeyboardShortcuts.Recorder(for: .togglePanel)
                 }
-                launchAtLoginToggle
+                LaunchAtLoginToggle(launchAtLogin: launchAtLogin)
             }
 
             Section {
@@ -60,32 +60,6 @@ struct GeneralSettingsView: View {
         .formStyle(.grouped)
         .frame(width: 480)
         .fixedSize(horizontal: false, vertical: true)
-        .onAppear { launchAtLogin.refresh() }
-        // Catches changes made in System Settings → Login Items while clipt was in the background.
-        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
-            launchAtLogin.refresh()
-        }
-    }
-
-    private var launchAtLoginToggle: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Toggle("Launch at login", isOn: Binding(
-                get: { launchAtLogin.isEnabled },
-                set: { launchAtLogin.setEnabled($0) }))
-            if let failure = launchAtLogin.failure {
-                Text(failure)
-                    .font(.footnote)
-                    .foregroundStyle(.red)
-            } else if launchAtLogin.needsApproval {
-                HStack(spacing: 4) {
-                    Text("Waiting for approval in Login Items.")
-                    Button("Open Login Items…") { launchAtLogin.openLoginItemsSettings() }
-                        .buttonStyle(.link)
-                }
-                .font(.footnote)
-                .foregroundStyle(.secondary)
-            }
-        }
     }
 
     /// The size cap in whole megabytes.

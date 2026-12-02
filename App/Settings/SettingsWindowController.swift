@@ -11,14 +11,15 @@ import SwiftUI
 final class SettingsWindowController: NSObject, NSWindowDelegate {
     private let store: SettingsStore
     private let history: ClipHistory
-    private let launchAtLogin = LaunchAtLogin()
+    private let launchAtLogin: LaunchAtLogin
     private var window: NSWindow?
     /// The app that was in front when the window opened, to return to on close.
     private var previousApp: NSRunningApplication?
 
-    init(store: SettingsStore, history: ClipHistory) {
+    init(store: SettingsStore, history: ClipHistory, launchAtLogin: LaunchAtLogin) {
         self.store = store
         self.history = history
+        self.launchAtLogin = launchAtLogin
     }
 
     /// Shows the window in front of other apps, ready to type into.
