@@ -7,6 +7,8 @@ struct WelcomeView: View {
     var launchAtLogin: LaunchAtLogin
     var onGetStarted: () -> Void
 
+    static let width: CGFloat = 480
+
     var body: some View {
         VStack(spacing: 24) {
             VStack(spacing: 8) {
@@ -45,7 +47,7 @@ struct WelcomeView: View {
                 .controlSize(.large)
         }
         .padding(32)
-        .frame(width: 480)
+        .frame(width: Self.width)
         .fixedSize(horizontal: false, vertical: true)
     }
 
