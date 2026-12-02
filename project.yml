@@ -31,8 +31,10 @@ targets:
       properties:
         CFBundleName: clipt
         CFBundleDisplayName: clipt
-        CFBundleShortVersionString: "0.1.0"
-        CFBundleVersion: "1"
+        # Set from build settings so scripts/release.sh can stamp each release
+        # without editing this file.
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         LSApplicationCategoryType: public.app-category.utilities
         # Menu bar only: no Dock icon, no main menu.
         LSUIElement: true
@@ -41,11 +43,15 @@ targets:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: dev.noahmiller.clipt
         PRODUCT_NAME: clipt
+        MARKETING_VERSION: "0.1.0"
+        CURRENT_PROJECT_VERSION: "1"
         # Unsandboxed so global hotkeys and synthetic ⌘V work (see spec #1).
         ENABLE_APP_SANDBOX: NO
         ENABLE_HARDENED_RUNTIME: YES
         # A stable development identity, so the Accessibility permission (which
-        # macOS ties to the code signature) survives rebuilds.
+        # macOS ties to the code signature) survives rebuilds. Release builds
+        # are re-signed with the self-signed release certificate instead; see
+        # scripts/release.sh and docs/adr/0001.
         CODE_SIGN_STYLE: Manual
         CODE_SIGN_IDENTITY: Apple Development
         DEVELOPMENT_TEAM: M579Y94MR6
