@@ -4,7 +4,7 @@ A clipboard manager for macOS 15 and later. clipt lives in the menu bar and save
 
 ## Install
 
-1. Download the latest DMG from [Releases](https://github.com/millernj/clipt/releases).
+1. Download the DMG from the [latest release](https://github.com/millernj/clipt/releases/latest).
 2. Drag **clipt** into **Applications** and open it.
 3. clipt isn't distributed through Apple, so macOS blocks it the first time. Click **Done**, go to **System Settings → Privacy & Security**, and click **Open Anyway**.
 
