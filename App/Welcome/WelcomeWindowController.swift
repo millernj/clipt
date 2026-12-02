@@ -45,12 +45,16 @@ final class WelcomeWindowController: NSObject, NSWindowDelegate {
             launchAtLogin: launchAtLogin,
             onGetStarted: { [weak self] in self?.window?.performClose(nil) })
         let host = NSHostingController(rootView: view)
-        host.sizingOptions = .preferredContentSize
+        // Not `.preferredContentSize`: letting this view size the window makes
+        // AppKit abort on first show with "more Update Constraints in Window
+        // passes than there are views in the window". The window is sized to
+        // fit here instead, and again by `fitToContent()` when the content grows.
+        host.sizingOptions = []
         let window = NSWindow(contentViewController: host)
+        window.setContentSize(host.view.fittingSize)
         window.title = "Welcome to clipt"
-        window.styleMask = [.titled, .closable, .fullSizeContentView]
-        window.titlebarAppearsTransparent = true
-        window.titleVisibility = .hidden
+        window.titleVisibility = .hidden  // the view has its own heading
+        window.styleMask = [.titled, .closable]
         window.isReleasedWhenClosed = false
         window.delegate = self
         return window
@@ -62,11 +66,25 @@ final class WelcomeWindowController: NSObject, NSWindowDelegate {
     private func startRefreshing() {
         guard refreshTimer == nil else { return }
         let timer = Timer(timeInterval: 1, repeats: true) { [weak self] _ in
-            MainActor.assumeIsolated { self?.model.refresh() }
+            MainActor.assumeIsolated {
+                self?.model.refresh()
+                self?.fitToContent()
+            }
         }
         // Common modes, so it keeps checking while a menu is open.
         RunLoop.main.add(timer, forMode: .common)
         refreshTimer = timer
+    }
+
+    /// Resizes the window, keeping its top edge in place, when the content's
+    /// height has changed (such as a launch-at-login error appearing).
+    private func fitToContent() {
+        guard let window, let content = window.contentView else { return }
+        let fitting = content.fittingSize
+        guard abs(fitting.height - content.frame.height) >= 1 else { return }
+        var frame = window.frameRect(forContentRect: NSRect(origin: .zero, size: fitting))
+        frame.origin = NSPoint(x: window.frame.minX, y: window.frame.maxY - frame.height)
+        window.setFrame(frame, display: true, animate: true)
     }
 
     func windowWillClose(_ notification: Notification) {
