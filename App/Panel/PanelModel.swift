@@ -21,6 +21,8 @@ final class PanelModel {
     private(set) var focusRequest = 0
     /// Whether choosing an item pastes it (Accessibility granted) or only copies.
     var canPaste = false
+    /// The current open-history shortcut (such as ⇧⌘V), or nil when none is set.
+    var hotkey: String?
 
     @ObservationIgnored private let history: ClipHistory
     @ObservationIgnored private var loadTask: Task<Void, Never>?

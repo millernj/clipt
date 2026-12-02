@@ -34,7 +34,8 @@ enum ClipItemDisplay {
 
     private static var appCache: [String: (name: String, icon: NSImage)?] = [:]
 
-    private static func app(for bundleID: String?) -> (name: String, icon: NSImage)? {
+    /// The installed app's name and icon, or nil when it isn't installed.
+    static func app(for bundleID: String?) -> (name: String, icon: NSImage)? {
         guard let bundleID else { return nil }
         if let cached = appCache[bundleID] { return cached }
         let app = NSWorkspace.shared.urlForApplication(withBundleIdentifier: bundleID).map { url in

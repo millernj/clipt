@@ -18,14 +18,16 @@ final class PanelController: NSObject, NSWindowDelegate {
 
     private let history: ClipHistory
     private let model: PanelModel
+    private let openSettings: () -> Void
     private var panel: HistoryPanel!
     private var keyMonitor: Any?
     private var observation: Task<Void, Never>?
 
     var isVisible: Bool { panel.isVisible }
 
-    init(history: ClipHistory) {
+    init(history: ClipHistory, openSettings: @escaping () -> Void) {
         self.history = history
+        self.openSettings = openSettings
         model = PanelModel(history: history)
         super.init()
         panel = makePanel()  // built at launch so the first ⇧⌘V shows a ready panel
@@ -97,6 +99,7 @@ final class PanelController: NSObject, NSWindowDelegate {
 
     func show() {
         model.canPaste = Paster.isTrusted
+        model.hotkey = KeyboardShortcuts.getShortcut(for: .togglePanel)?.description
         model.panelWillOpen()
         if let userFrame, NSScreen.screens.contains(where: { $0.visibleFrame.intersects(userFrame) }) {
             panel.setFrame(userFrame, display: false)
@@ -192,6 +195,11 @@ final class PanelController: NSObject, NSWindowDelegate {
             break
         }
         guard modifiers == .command, let key = event.charactersIgnoringModifiers?.lowercased() else { return false }
+        if key == "," {
+            close()
+            openSettings()
+            return true
+        }
         if key == "p" {
             if let item = model.selectedItem { togglePin(item) }
             return true

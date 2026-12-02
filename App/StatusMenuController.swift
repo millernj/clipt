@@ -2,7 +2,7 @@ import AppKit
 import ClipCore
 import KeyboardShortcuts
 
-/// The menu bar icon and its menu: recent items, pause, clear and quit.
+/// The menu bar icon and its menu: recent items, pause, clear, settings and quit.
 ///
 /// `NSMenu` is built synchronously when it opens, so the controller keeps a
 /// cached copy of recent items, refreshed whenever `ClipHistory` changes.
@@ -12,15 +12,17 @@ final class StatusMenuController: NSObject, NSMenuDelegate {
 
     private let history: ClipHistory
     private let openHistory: () -> Void
+    private let openSettings: () -> Void
     private let statusItem: NSStatusItem
     private let menu = NSMenu()
     private var recent: [ClipItem] = []
     private var isPaused = false
     private var observation: Task<Void, Never>?
 
-    init(history: ClipHistory, openHistory: @escaping () -> Void) {
+    init(history: ClipHistory, openHistory: @escaping () -> Void, openSettings: @escaping () -> Void) {
         self.history = history
         self.openHistory = openHistory
+        self.openSettings = openSettings
         statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
         super.init()
         menu.delegate = self
@@ -96,6 +98,9 @@ final class StatusMenuController: NSObject, NSMenuDelegate {
         menu.addItem(clear)
 
         menu.addItem(.separator())
+        let settings = NSMenuItem(title: "Settings…", action: #selector(openSettingsWindow), keyEquivalent: ",")
+        settings.target = self
+        menu.addItem(settings)
         menu.addItem(withTitle: "Quit clipt", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
     }
 
@@ -130,6 +135,10 @@ final class StatusMenuController: NSObject, NSMenuDelegate {
         openHistory()
     }
 
+    @objc private func openSettingsWindow() {
+        openSettings()
+    }
+
     @objc private func togglePause() {
         isPaused.toggle()
         updateIcon()
@@ -138,21 +147,7 @@ final class StatusMenuController: NSObject, NSMenuDelegate {
     }
 
     @objc private func clearHistory() {
-        let alert = NSAlert()
-        alert.messageText = "Clear clipboard history?"
-        alert.informativeText = "This removes every item except pinned ones. It can't be undone."
-        alert.addButton(withTitle: "Clear History")
-        alert.addButton(withTitle: "Cancel")
-        alert.buttons.first?.hasDestructiveAction = true
-        NSApp.activate()
-        guard alert.runModal() == .alertFirstButtonReturn else { return }
-        Task {
-            do {
-                try await history.clear(keepingPinned: true)
-            } catch {
-                Log.app.error("Could not clear history: \(error.localizedDescription, privacy: .public)")
-            }
-        }
+        ClearHistoryPrompt.run(history: history)
     }
 
     // MARK: Formatting
