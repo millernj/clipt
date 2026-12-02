@@ -18,8 +18,9 @@ concurrency:
 
 jobs:
   release:
-    # macOS 15 images ship Xcode 16, which builds Swift 6.
-    runs-on: macos-15
+    # KeyboardShortcuts 3.x needs Swift 6.2 tools, so Xcode 26 or later. The
+    # macOS 15 images default to Xcode 16.
+    runs-on: macos-26
     steps:
       - name: Check signing secrets
         env:
@@ -34,10 +35,15 @@ jobs:
             exit 1
           fi
 
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           # The build number is the commit count, which needs full history.
           fetch-depth: 0
+
+      - name: Select Xcode
+        run: |
+          sudo xcode-select -s /Applications/Xcode_26.6.app
+          xcodebuild -version
 
       - name: Install XcodeGen
         run: brew install xcodegen
