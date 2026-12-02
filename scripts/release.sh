@@ -49,6 +49,15 @@ if [ -z "$cert_sha1" ]; then
   exit 1
 fi
 
+# Signing needs the private key too, so check for the whole identity before the
+# (slow) build. Untrusted self-signed identities are listed without -v.
+if ! security find-identity -p codesigning ${keychain:+"$keychain"} | grep -qi "$cert_sha1"; then
+  echo "error: found the \"$identity\" certificate ($cert_sha1) but not its private key." >&2
+  echo "Identities available for code signing:" >&2
+  security find-identity -p codesigning ${keychain:+"$keychain"} >&2 || true
+  exit 1
+fi
+
 echo "==> clipt $version (build $build_number), signed by \"$identity\""
 
 rm -rf "$derived" "$dmg" "$out/dmg"
@@ -67,15 +76,16 @@ xcodebuild build \
   -quiet
 
 echo "==> Signing"
-# Sign nested code first, then the app. --preserve-metadata keeps any
-# entitlements Xcode embedded (none today); the designated requirement is
-# regenerated from the release certificate.
+# Sign nested code first, then the app, by certificate hash rather than name so
+# the identity is unambiguous. --preserve-metadata keeps any entitlements Xcode
+# embedded (none today); the designated requirement is regenerated from the
+# release certificate.
 for nested in "$app"/Contents/Frameworks/* "$app"/Contents/PlugIns/* "$app"/Contents/XPCServices/*; do
   [ -e "$nested" ] || continue
-  codesign --force --options runtime --timestamp=none --sign "$identity" "$@" "$nested"
+  codesign --force --options runtime --timestamp=none --sign "$cert_sha1" "$@" "$nested"
 done
 codesign --force --options runtime --timestamp=none --preserve-metadata=entitlements \
-  --sign "$identity" "$@" "$app"
+  --sign "$cert_sha1" "$@" "$app"
 
 echo "==> Verifying"
 codesign --verify --deep --strict --verbose=2 "$app"

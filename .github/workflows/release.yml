@@ -53,7 +53,8 @@ jobs:
           RELEASE_CERT_P12: ${{ secrets.RELEASE_CERT_P12 }}
           RELEASE_CERT_PASSWORD: ${{ secrets.RELEASE_CERT_PASSWORD }}
         run: |
-          # Kept off the search list: release.sh reads it via RELEASE_KEYCHAIN.
+          # codesign only finds identities in keychains on the search list, so
+          # add it there too. Deleting the keychain removes it from the list.
           KEYCHAIN="$RUNNER_TEMP/release.keychain-db"
           echo "RELEASE_KEYCHAIN=$KEYCHAIN" >> "$GITHUB_ENV"
           keychain_password="$(uuidgen)"
@@ -67,6 +68,9 @@ jobs:
           security set-key-partition-list -S apple-tool:,apple:,codesign: \
             -s -k "$keychain_password" "$KEYCHAIN" > /dev/null
           rm -f "$p12"
+          # shellcheck disable=SC2046 # list-keychains prints one quoted path per line
+          security list-keychains -d user -s "$KEYCHAIN" $(security list-keychains -d user | tr -d '"')
+          security find-identity -p codesigning "$KEYCHAIN"
 
       - name: Build the DMG
         id: build
