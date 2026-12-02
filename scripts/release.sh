@@ -2,7 +2,7 @@
 # Builds a signed clipt release DMG: build/release/clipt-<version>.dmg.
 #
 # Runs on a developer's Mac and in CI (.github/workflows/release.yml). Needs
-# XcodeGen and the release certificate (scripts/make-signing-cert.sh), either in
+# XcodeGen, python3 (dmgbuild is installed into build/dmgbuild-venv), and the release certificate (scripts/make-signing-cert.sh), either in
 # a keychain on the search list (such as the login keychain) or in the keychain
 # named by RELEASE_KEYCHAIN.
 #
@@ -25,6 +25,7 @@ if ! printf '%s' "$version" | grep -Eq '^[0-9]+(\.[0-9]+){0,2}$'; then
 fi
 
 identity="${RELEASE_IDENTITY:-clipt Release Signing}"
+DMGBUILD_VERSION=1.6.5
 keychain="${RELEASE_KEYCHAIN:-}"
 
 root="$(cd "$(dirname "$0")/.." && pwd)"
@@ -60,7 +61,7 @@ fi
 
 echo "==> clipt $version (build $build_number), signed by \"$identity\""
 
-rm -rf "$derived" "$dmg" "$out/dmg"
+rm -rf "$derived" "$dmg"
 mkdir -p "$out"
 
 echo "==> Generating the Xcode project"
@@ -122,12 +123,19 @@ if [ "$plist_version" != "$version" ] || [ "$plist_build" != "$build_number" ]; 
 fi
 
 echo "==> Packaging $dmg"
-stage="$out/dmg"
-mkdir -p "$stage"
-ditto "$app" "$stage/clipt.app"
-ln -s /Applications "$stage/Applications"
-hdiutil create -volname "clipt $version" -srcfolder "$stage" \
-  -fs HFS+ -format UDZO -ov "$dmg" -quiet
-rm -rf "$stage"
+# dmgbuild lays out the Finder window (background, icon positions) by writing
+# .DS_Store directly, so it works headless in CI where scripting Finder doesn't.
+venv="$root/build/dmgbuild-venv"
+if ! "$venv/bin/python" -c "import importlib.metadata as m; assert m.version('dmgbuild') == '$DMGBUILD_VERSION'" 2>/dev/null; then
+  rm -rf "$venv"
+  python3 -m venv "$venv"
+  "$venv/bin/pip" install --quiet --disable-pip-version-check "dmgbuild==$DMGBUILD_VERSION"
+fi
+"$venv/bin/dmgbuild" -s scripts/dmg/settings.py \
+  -D app="$app" \
+  -D icon="$app/Contents/Resources/AppIcon.icns" \
+  -D background="$root/scripts/dmg/background.tiff" \
+  "clipt $version" "$dmg" 2>&1 | grep -v "is deprecated" || true
+[ -f "$dmg" ] || { echo "error: dmgbuild didn't produce $dmg." >&2; exit 1; }
 
 echo "==> Done: $dmg"
