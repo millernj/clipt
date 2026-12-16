@@ -4,6 +4,8 @@ A clipboard manager for macOS 15 and later. clipt lives in the menu bar and save
 
 ## Install
 
+Only download clipt from [this repository's Releases page](https://github.com/millernj/clipt/releases). Copies from anywhere else aren't official and could be modified to steal what you copy.
+
 1. Download the DMG from the [latest release](https://github.com/millernj/clipt/releases/latest).
 2. Drag **clipt** into **Applications** and open it.
 3. clipt isn't distributed through Apple, so macOS blocks it the first time. Click **Done**, go to **System Settings → Privacy & Security**, and click **Open Anyway**.
@@ -29,7 +31,8 @@ From the menu bar icon you can copy recent items, pause capture, and clear histo
 
 ## Privacy
 
-- Passwords aren't saved, and nothing copied in a password manager is saved.
+- clipt skips copies that apps mark as concealed or temporary, as many password managers do. It also ignores 1Password, Bitwarden, LastPass, Keychain Access and Passwords by default.
+- Other passwords can be saved, such as one you copy from a web page or a note. Delete it from your history, or pause capture before you copy it.
 - Your history stays on your Mac, and clipt never connects to the internet.
 - History is stored unencrypted in `~/Library/Application Support/clipt/`. Use FileVault to protect it.
 
@@ -57,3 +60,9 @@ Arguments after `run` are passed to the app. For example, `scripts/dev.sh run -h
 Debug builds are signed with an Apple Development identity. macOS ties the Accessibility permission to the app's signature, so a stable identity keeps that permission across rebuilds. To sign with your own team, run `DEVELOPMENT_TEAM=<team ID> scripts/dev.sh`.
 
 The app is in `App/`. The capture, storage and search logic, and its tests, are in the `ClipCore` package. Design decisions, including how releases are built and signed, are recorded in [`docs/adr/`](docs/adr/).
+
+To report a security problem, see [SECURITY.md](SECURITY.md).
+
+## License
+
+[MIT](LICENSE)

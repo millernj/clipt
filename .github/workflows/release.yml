@@ -1,7 +1,8 @@
 # Builds a self-signed clipt DMG and publishes it as a GitHub Release when a
 # version tag (v0.2.0) is pushed. See docs/adr/0001-self-signed-dmg-releases-built-by-ci.md.
 #
-# Needs two repository secrets, created with scripts/make-signing-cert.sh:
+# Needs two secrets in the `release` environment, created with
+# scripts/make-signing-cert.sh:
 #   RELEASE_CERT_P12       the .p12, base64-encoded
 #   RELEASE_CERT_PASSWORD  its password
 name: Release
@@ -21,6 +22,9 @@ jobs:
     # KeyboardShortcuts 3.x needs Swift 6.2 tools, so Xcode 26 or later. The
     # macOS 15 images default to Xcode 16.
     runs-on: macos-26
+    # Holds the signing secrets. Its protection rules require the owner's approval
+    # and only allow v* tags.
+    environment: release
     steps:
       - name: Check signing secrets
         env:
@@ -31,11 +35,11 @@ jobs:
           [ -n "$RELEASE_CERT_P12" ] || missing="$missing RELEASE_CERT_P12"
           [ -n "$RELEASE_CERT_PASSWORD" ] || missing="$missing RELEASE_CERT_PASSWORD"
           if [ -n "$missing" ]; then
-            echo "::error::Missing repository secrets:$missing. Create them with scripts/make-signing-cert.sh (Settings → Secrets and variables → Actions)."
+            echo "::error::Missing secrets:$missing. Create them with scripts/make-signing-cert.sh and add them to the release environment (Settings → Environments → release)."
             exit 1
           fi
 
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with:
           # The build number is the commit count, which needs full history.
           fetch-depth: 0
