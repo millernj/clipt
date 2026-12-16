@@ -4,7 +4,7 @@ status: accepted
 
 # Self-signed DMG releases, built by CI on tag push
 
-Pushing a version tag (`v0.1.0`) runs a GitHub Actions workflow. The workflow calls `scripts/release.sh`, which builds clipt and signs it with a **long-lived self-signed code-signing certificate** kept in repository secrets. It then packages the app as a **DMG** and attaches the DMG to a GitHub Release. We chose this over Developer ID signing and notarization, the target named in the spec (#1), so that we can ship now without the paid Apple Developer Program. We'll revisit that when there's enough interest in clipt.
+Pushing a version tag (`v0.1.0`) runs a GitHub Actions workflow. The workflow calls `scripts/release.sh`, which builds clipt and signs it with a **long-lived self-signed code-signing certificate** kept in GitHub Actions secrets. It then packages the app as a **DMG** and attaches the DMG to a GitHub Release. We chose this over Developer ID signing and notarization, the target named in the spec (#1), so that we can ship now without the paid Apple Developer Program. We'll revisit that when there's enough interest in clipt.
 
 ## Why self-signed, and not ad-hoc or Apple Development
 
@@ -13,6 +13,15 @@ macOS ties the Accessibility permission to the app's designated requirement. Aut
 - **Ad-hoc signing** puts the code hash in the designated requirement. Users would lose auto-paste on every update, while System Settings still showed it as on.
 - **A self-signed certificate** puts that certificate in the designated requirement, so the permission survives updates as long as we keep signing with the same certificate.
 - **Our Apple Development certificate** is licensed for testing on our own devices, not for distribution. Its common name also exposes a personal email address.
+
+## Who can release
+
+Only the repository owner can publish a release or use the certificate (#16). Two GitHub settings enforce this, not the workflow file, because anyone who can push a tag can also edit the workflow in the tagged commit:
+
+- **A tag ruleset** lets only repository admins create, move or delete `v*` tags.
+- **The `release` environment** holds the certificate secrets. It requires the owner's approval and only accepts `v*` tags. The secrets must not also exist as repository secrets, where any workflow run started by a writer could read them.
+
+Both settings need a public repository on GitHub's free plan.
 
 ## Consequences
 

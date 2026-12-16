@@ -66,7 +66,7 @@ echo
 echo "Created $p12"
 "$ssl" x509 -in "$work/cert.pem" -noout -subject -enddate -fingerprint -sha1
 echo
-echo "Add these repository secrets (Settings → Secrets and variables → Actions):"
+echo "Add these secrets to the release environment (Settings → Environments → release):"
 echo "  RELEASE_CERT_PASSWORD  the password you just typed"
 echo "  RELEASE_CERT_P12       the base64 text below"
 echo
